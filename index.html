@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121316">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Calculadora EN">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="data:,">
+  <title>EN Calculadora Pro</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121316;
+      --card: #1c1e24;
+      --card-light: #262932;
+      --accent: #a8b2c1;
+      --highlight: #00d285;
+      --text: #f1f3f5;
+      --muted: #8e96a4;
+      --border: #2f333d;
+      --danger: #ff7777;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button, input { font: inherit; }
+    button { touch-action: manipulation; }
+
+    .app {
+      width: min(100%, 440px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .header, .display-box, .rate-card, .key {
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+
+    .header {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+    }
+
+    .brand { min-width: 0; display: flex; align-items: center; gap: 10px; }
+
+    .logo-box {
+      width: 46px;
+      height: 46px;
+      flex: 0 0 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      background: linear-gradient(145deg, #3a3f4b, #1d2026);
+      color: #e2e8f0;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-info { min-width: 0; }
+
+    .brand-info input {
+      width: min(100%, 190px);
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .brand-info small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .btn-refresh, .curr-btn, .edit-icon {
+      border: 1px solid var(--border);
+      background: var(--card-light);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn-refresh {
+      flex: 0 0 auto;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .btn-refresh:disabled { opacity: .65; cursor: wait; }
+    .rates-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .rate-card {
+      min-width: 0;
+      padding: 10px 5px;
+      border-radius: 14px;
+      text-align: center;
+    }
+
+    .rate-card.active { border-color: var(--highlight); background: #1a2824; }
+    .rate-select { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+    .rate-title { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .rate-value { margin-top: 4px; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+
+    .edit-icon {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      color: var(--accent);
+      font-size: 11px;
+    }
+
+    .display-box {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 14px;
+      border-radius: 16px;
+    }
+
+    .currency-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    .curr-btn {
+      min-width: 0;
+      padding: 8px 3px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .curr-btn.active { border-color: var(--accent); background: var(--accent); color: #121316; }
+    .expression { min-height: 20px; color: var(--muted); text-align: right; overflow-wrap: anywhere; }
+    .main-amount { font-size: clamp(26px, 8vw, 34px); font-weight: 800; text-align: right; overflow-wrap: anywhere; }
+    .bs-result { color: var(--highlight); font-size: 20px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+
+    .iva-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .iva-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .iva-toggle input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--highlight); }
+
+    .iva-pct {
+      width: 48px;
+      padding: 3px 4px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--card-light);
+      color: var(--text);
+      text-align: center;
+    }
+
+    .iva-breakdown { color: var(--muted); font-size: 11px; text-align: right; }
+    .conversions-mini { display: flex; justify-content: space-between; gap: 5px; padding: 7px 9px; border-radius: 8px; background: var(--card-light); color: var(--muted); font-size: 11px; }
+    .conversions-mini span { min-width: 0; overflow-wrap: anywhere; }
+    .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    .key {
+      min-height: 54px;
+      padding: 10px 0;
+      border-radius: 14px;
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .key:active, .btn-copy:active { transform: scale(.97); }
+    .key.op { background: var(--card-light); color: var(--accent); }
+    .key.backspace { font-size: 15px; }
+    .key.clear { color: var(--danger); }
+    .key.equal { background: var(--highlight); color: #0b1914; font-weight: 800; }
+
+    .btn-copy {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #a8b2c1, #7b8494);
+      color: #121316;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:focus-visible, input:focus-visible, .logo-box:focus-visible {
+      outline: 2px solid var(--highlight);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 360px) {
+      body { padding: 8px; }
+      .header { padding: 8px; }
+      .brand-info input { width: 145px; font-size: 14px; }
+      .iva-row { align-items: flex-start; flex-direction: column; }
+      .iva-breakdown { width: 100%; text-align: left; }
+      .keypad { gap: 6px; }
+      .key { min-height: 49px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <button class="logo-box" id="logoBox" type="button" aria-label="Cambiar logo">
+          <img src="logo-en.svg" alt="Logo EN">
+        </button>
+        <input type="file" id="logoInput" accept="image/*" hidden>
+        <div class="brand-info">
+          <input type="text" id="appTitle" value="EN Calculadora Pro" aria-label="Nombre de la app" maxlength="40">
+          <small id="lastUpdate" aria-live="polite">Tasas guardadas localmente</small>
+        </div>
+      </div>
+      <button class="btn-refresh" id="refreshButton" type="button">↻ Tasas</button>
+    </header>
+
+    <section class="rates-grid" aria-label="Tasas de cambio">
+      <div class="rate-card active" id="card-bcv">
+        <button class="rate-select" type="button" data-currency="BCV" aria-label="Seleccionar dólar BCV">
+          <div class="rate-title">Dólar BCV</div>
+          <div class="rate-value" id="val-bcv">0,00</div>
+        </button>
+        <button class="edit-icon" type="button" data-edit-rate="BCV">✎ Editar</button>
+      </div>
+      <div class="rate-card" id="card-eur">
+        <button class="rate-select" type="button" data-currency="EUR" aria-label="Seleccionar euro BCV">
+          <div class="rate-title">Euro BCV</div>
+          <div class="rate-value" id="val-eur">0,00</div>
+        </button>
+        <button class="edit-icon" type="button" data-edit-rate="EUR">✎ Editar</button>
+      </div>
+      <div class="rate-card" id="card-usdt">
+        <button class="rate-select" type="button" data-currency="USDT" aria-label="Seleccionar Binance USDT">
+          <div class="rate-title">Binance USDT</div>
+          <div class="rate-value" id="val-usdt">0,00</div>
+        </button>
+        <button class="edit-icon" type="button" data-edit-rate="USDT">✎ Editar</button>
+      </div>
+    </section>
+
+    <section class="display-box" aria-label="Resultado de la calculadora">
+      <div class="currency-selector" aria-label="Moneda del cálculo">
+        <button class="curr-btn active" id="btn-BCV" type="button" data-currency="BCV">$ BCV</button>
+        <button class="curr-btn" id="btn-EUR" type="button" data-currency="EUR">€ Euro</button>
+        <button class="curr-btn" id="btn-USDT" type="button" data-currency="USDT">USDT</button>
+        <button class="curr-btn" id="btn-BS" type="button" data-currency="BS">Bs.</button>
+      </div>
+      <div class="expression" id="expression" aria-live="polite"></div>
+      <div class="main-amount" id="mainDisplay">$0,00</div>
+      <div class="bs-result" id="bsDisplay">Bs. 0,00</div>
+      <div class="iva-row">
+        <label class="iva-toggle">
+          <input type="checkbox" id="ivaCheck">
+          <span>Incluir IVA</span>
+          <input type="number" id="ivaPct" class="iva-pct" value="16" min="0" max="100" step="0.1" aria-label="Porcentaje de IVA">
+          <span>%</span>
+        </label>
+        <div class="iva-breakdown" id="ivaBreakdown">Sin IVA aplicado</div>
+      </div>
+      <div class="conversions-mini" id="miniConversions" aria-label="Conversiones"></div>
+    </section>
+
+    <section class="keypad" aria-label="Teclado de calculadora">
+      <button class="key clear" type="button" data-action="clear">C</button>
+      <button class="key op" type="button" data-action="copy" aria-label="Copiar recibo">📋</button>
+      <button class="key op" type="button" data-operator="/">÷</button>
+      <button class="key op" type="button" data-operator="*">×</button>
+      <button class="key" type="button" data-number="7">7</button>
+      <button class="key" type="button" data-number="8">8</button>
+      <button class="key" type="button" data-number="9">9</button>
+      <button class="key op" type="button" data-operator="-">−</button>
+      <button class="key" type="button" data-number="4">4</button>
+      <button class="key" type="button" data-number="5">5</button>
+      <button class="key" type="button" data-number="6">6</button>
+      <button class="key op" type="button" data-operator="+">+</button>
+      <button class="key" type="button" data-number="1">1</button>
+      <button class="key" type="button" data-number="2">2</button>
+      <button class="key" type="button" data-number="3">3</button>
+      <button class="key op backspace" type="button" data-action="backspace" aria-label="Borrar último carácter" title="Borrar último carácter">⌫ Borrar</button>
+      <button class="key" type="button" data-number="0">0</button>
+      <button class="key" type="button" data-number=".">.</button>
+      <button class="key" type="button" data-number="00">00</button>
+      <button class="key equal" type="button" data-action="calculate">=</button>
+    </section>
+
+    <button class="btn-copy" id="copyButton" type="button">📋 Copiar recibo para WhatsApp</button>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE = {
+        BCV: 'rate_BCV',
+        EUR: 'rate_EUR',
+        USDT: 'rate_USDT',
+        logo: 'en_app_logo',
+        title: 'en_app_title'
+      };
+
+      function readRate(currency, fallback) {
+        const saved = Number.parseFloat(localStorage.getItem(STORAGE[currency]));
+        return Number.isFinite(saved) && saved > 0 ? saved : fallback;
+      }
+
+      const rates = {
+        BCV: readRate('BCV', 50),
+        EUR: readRate('EUR', 53.5),
+        USDT: readRate('USDT', 58)
+      };
+      const symbols = { BCV: '$', EUR: '€', USDT: 'USDT ', BS: 'Bs. ' };
+      const names = { BCV: 'Dólar BCV', EUR: 'Euro BCV', USDT: 'Binance USDT', BS: 'Bolívares' };
+      let currency = 'BCV';
+      let expression = '';
+      let justCalculated = false;
+
+      const byId = (id) => document.getElementById(id);
+      const formatMoney = (value) => new Intl.NumberFormat('es-VE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(Number.isFinite(value) ? value : 0);
+      const formatRate = (value) => new Intl.NumberFormat('es-VE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4
+      }).format(value);
+      const formatCurrency = (value, selected = currency) => `${symbols[selected]}${formatMoney(value)}`;
+      const rateFor = (selected) => selected === 'BS' ? 1 : rates[selected];
+
+      function updateRates() {
+        byId('val-bcv').textContent = formatRate(rates.BCV);
+        byId('val-eur').textContent = formatRate(rates.EUR);
+        byId('val-usdt').textContent = formatRate(rates.USDT);
+      }
+
+      function tokenize(input) {
+        const tokens = input.match(/\d+(?:\.\d*)?|\.\d+|[+\-*/]/g) || [];
+        if (tokens.join('') !== input) throw new Error('Expresión inválida');
+        return tokens;
+      }
+
+      function evaluate(input) {
+        const tokens = tokenize(input);
+        if (!tokens.length) return 0;
+        let index = 0;
+
+        function factor() {
+          const token = tokens[index];
+          if (token === '+' || token === '-') {
+            index++;
+            const value = factor();
+            return token === '-' ? -value : value;
+          }
+          if (!token || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) {
+            throw new Error('Expresión incompleta');
+          }
+          index++;
+          return Number(token);
+        }
+
+        function term() {
+          let value = factor();
+          while (tokens[index] === '*' || tokens[index] === '/') {
+            const operator = tokens[index++];
+            const next = factor();
+            if (operator === '/' && next === 0) throw new Error('No se puede dividir entre cero');
+            value = operator === '*' ? value * next : value / next;
+          }
+          return value;
+        }
+
+        function sum() {
+          let value = term();
+          while (tokens[index] === '+' || tokens[index] === '-') {
+            const operator = tokens[index++];
+            const next = term();
+            value = operator === '+' ? value + next : value - next;
+          }
+          return value;
+        }
+
+        const result = sum();
+        if (index !== tokens.length || !Number.isFinite(result)) throw new Error('Resultado inválido');
+        return result;
+      }
+
+      function amountSoFar() {
+        if (!expression) return 0;
+        try {
+          return evaluate(expression);
+        } catch {
+          return 0;
+        }
+      }
+
+      function updateDisplay() {
+        const base = amountSoFar();
+        const rawPct = Number(byId('ivaPct').value);
+        const percent = Number.isFinite(rawPct) ? Math.min(100, Math.max(0, rawPct)) : 0;
+        const tax = byId('ivaCheck').checked ? base * percent / 100 : 0;
+        const total = base + tax;
+        const bolivars = total * rateFor(currency);
+
+        byId('expression').textContent = expression.replaceAll('*', '×').replaceAll('/', '÷');
+        byId('mainDisplay').textContent = formatCurrency(total);
+        byId('bsDisplay').textContent = `Bs. ${formatMoney(bolivars)}`;
+        byId('ivaBreakdown').textContent = byId('ivaCheck').checked
+          ? `Base ${formatCurrency(base)} · IVA ${formatCurrency(tax)}`
+          : 'Sin IVA aplicado';
+
+        byId('miniConversions').replaceChildren(
+          ...[
+            ['BCV', `$${formatMoney(bolivars / rates.BCV)}`],
+            ['EUR', `€${formatMoney(bolivars / rates.EUR)}`],
+            ['USDT', formatMoney(bolivars / rates.USDT)]
+          ].map(([label, value]) => {
+            const span = document.createElement('span');
+            span.textContent = `${label}: ${value}`;
+            return span;
+          })
+        );
+      }
+
+      function selectCurrency(next) {
+        if (!['BCV', 'EUR', 'USDT', 'BS'].includes(next)) return;
+        currency = next;
+        document.querySelectorAll('.rate-card').forEach((card) => {
+          card.classList.toggle('active', card.querySelector('.rate-select').dataset.currency === next);
+        });
+        document.querySelectorAll('.curr-btn').forEach((button) => {
+          button.classList.toggle('active', button.dataset.currency === next);
+        });
+        updateDisplay();
+      }
+
+      function appendNumber(value) {
+        if (justCalculated) {
+          expression = '';
+          justCalculated = false;
+        }
+        const currentNumber = expression.split(/[+\-*/]/).at(-1) || '';
+        if (value === '.' && currentNumber.includes('.')) return;
+        if (value === '00' && (!currentNumber || currentNumber === '0')) value = '0';
+        expression += value;
+        updateDisplay();
+      }
+
+      function appendOperator(operator) {
+        justCalculated = false;
+        if (!expression) {
+          if (operator === '-') expression = '-';
+          updateDisplay();
+          return;
+        }
+
+        if (/[+\-*/]$/.test(expression)) {
+          if (operator === '-' && !expression.endsWith('-')) expression += operator;
+          else expression = expression.slice(0, -1) + operator;
+        } else {
+          expression += operator;
+        }
+        updateDisplay();
+      }
+
+      function calculate() {
+        if (!expression) return;
+        try {
+          expression = String(evaluate(expression));
+          justCalculated = true;
+          updateDisplay();
+        } catch (error) {
+          alert(error.message || 'No se pudo calcular la expresión.');
+        }
+      }
+
+      function editRate(selected) {
+        const answer = prompt(`Nueva tasa para ${names[selected]} (Bs.):`, String(rates[selected]));
+        if (answer === null) return;
+        const value = Number(answer.trim().replace(',', '.'));
+        if (!Number.isFinite(value) || value <= 0) {
+          alert('Introduce una tasa válida mayor que cero.');
+          return;
+        }
+        rates[selected] = value;
+        localStorage.setItem(STORAGE[selected], String(value));
+        updateRates();
+        updateDisplay();
+      }
+
+      async function copyReceipt() {
+        const base = amountSoFar();
+        const rawPct = Number(byId('ivaPct').value);
+        const percent = Number.isFinite(rawPct) ? Math.min(100, Math.max(0, rawPct)) : 0;
+        const tax = byId('ivaCheck').checked ? base * percent / 100 : 0;
+        const total = base + tax;
+        const receipt = [
+          byId('appTitle').value.trim() || 'Calculadora',
+          `Concepto: ${formatCurrency(base)} (${names[currency]})`,
+          ...(tax ? [`IVA (${formatMoney(percent)}%): ${formatCurrency(tax)}`] : []),
+          `Total: ${formatCurrency(total)}`,
+          `Equivalente: Bs. ${formatMoney(total * rateFor(currency))}`,
+          `Tasas en Bs.: BCV ${formatRate(rates.BCV)} · EUR ${formatRate(rates.EUR)} · USDT ${formatRate(rates.USDT)}`
+        ].join('\n');
+
+        try {
+          if (!navigator.clipboard?.writeText) throw new Error('Portapapeles no disponible');
+          await navigator.clipboard.writeText(receipt);
+          alert('Recibo copiado. Ya puedes pegarlo en WhatsApp.');
+        } catch {
+          const textarea = document.createElement('textarea');
+          textarea.value = receipt;
+          textarea.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          const copied = document.execCommand('copy');
+          textarea.remove();
+          if (copied) alert('Recibo copiado. Ya puedes pegarlo en WhatsApp.');
+          else alert(`No se pudo copiar. Puedes copiar este recibo manualmente:\n\n${receipt}`);
+        }
+      }
+
+      async function fetchRates() {
+        const button = byId('refreshButton');
+        const status = byId('lastUpdate');
+        button.disabled = true;
+        status.textContent = 'Consultando dólar y euro…';
+
+        const sources = [
+          ['BCV', 'https://ve.dolarapi.com/v1/dolares/oficial'],
+          ['EUR', 'https://ve.dolarapi.com/v1/euros/oficial']
+        ];
+
+        const results = await Promise.allSettled(sources.map(async ([selected, url]) => {
+          const response = await fetch(url, { cache: 'no-store' });
+          if (!response.ok) throw new Error(`Tasa ${selected}: HTTP ${response.status}`);
+          const data = await response.json();
+          const value = Number(data.promedio ?? data.venta ?? data.valor);
+          if (!Number.isFinite(value) || value <= 0) throw new Error(`Tasa ${selected} inválida`);
+          rates[selected] = value;
+          localStorage.setItem(STORAGE[selected], String(value));
+        }));
+
+        button.disabled = false;
+        updateRates();
+        updateDisplay();
+
+        const succeeded = results.filter((result) => result.status === 'fulfilled').length;
+        if (succeeded === 2) {
+          status.textContent = `Dólar y euro actualizados · ${new Date().toLocaleTimeString('es-VE')}`;
+        } else if (succeeded === 1) {
+          status.textContent = `Actualización parcial · ${new Date().toLocaleTimeString('es-VE')}`;
+        } else {
+          status.textContent = 'Sin conexión; se conservan las tasas guardadas';
+        }
+      }
+
+      function saveLogo(file) {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          alert('Selecciona un archivo de imagen.');
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          alert('La imagen debe pesar menos de 2 MB.');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.addEventListener('load', () => {
+          if (typeof reader.result !== 'string') {
+            alert('No se pudo cargar la imagen.');
+            return;
+          }
+          try {
+            localStorage.setItem(STORAGE.logo, reader.result);
+            const image = document.createElement('img');
+            image.src = reader.result;
+            image.alt = 'Logo';
+            byId('logoBox').replaceChildren(image);
+          } catch {
+            alert('No se pudo guardar la imagen en este navegador.');
+          }
+        });
+        reader.addEventListener('error', () => alert('No se pudo leer la imagen.'));
+        reader.readAsDataURL(file);
+      }
+
+      document.querySelectorAll('[data-currency]').forEach((element) => {
+        element.addEventListener('click', () => selectCurrency(element.dataset.currency));
+      });
+
+      document.querySelectorAll('[data-edit-rate]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+          editRate(button.dataset.editRate);
+        });
+      });
+
+      document.querySelectorAll('[data-number]').forEach((button) => {
+        button.addEventListener('click', () => appendNumber(button.dataset.number));
+      });
+      document.querySelectorAll('[data-operator]').forEach((button) => {
+        button.addEventListener('click', () => appendOperator(button.dataset.operator));
+      });
+      document.querySelectorAll('[data-action]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const action = button.dataset.action;
+          if (action === 'clear') {
+            expression = '';
+            justCalculated = false;
+            updateDisplay();
+          } else if (action === 'backspace') {
+            expression = expression.slice(0, -1);
+            justCalculated = false;
+            updateDisplay();
+          } else if (action === 'calculate') {
+            calculate();
+          } else if (action === 'copy') {
+            copyReceipt();
+          }
+        });
+      });
+
+      byId('copyButton').addEventListener('click', copyReceipt);
+      byId('refreshButton').addEventListener('click', fetchRates);
+      byId('ivaCheck').addEventListener('change', updateDisplay);
+      byId('ivaPct').addEventListener('input', updateDisplay);
+      byId('appTitle').addEventListener('input', (event) => {
+        localStorage.setItem(STORAGE.title, event.target.value);
+      });
+      byId('logoBox').addEventListener('click', () => byId('logoInput').click());
+      byId('logoInput').addEventListener('change', (event) => saveLogo(event.target.files[0]));
+
+      const savedTitle = localStorage.getItem(STORAGE.title);
+      if (savedTitle) byId('appTitle').value = savedTitle;
+
+      const savedLogo = localStorage.getItem(STORAGE.logo);
+      if (savedLogo) {
+        const image = document.createElement('img');
+        image.src = savedLogo;
+        image.alt = 'Logo';
+        byId('logoBox').replaceChildren(image);
+      }
+
+      document.addEventListener('keydown', (event) => {
+        if (event.target instanceof HTMLInputElement) return;
+        if (/^\d$/.test(event.key)) appendNumber(event.key);
+        else if (event.key === '.') appendNumber('.');
+        else if (['+', '-', '*', '/'].includes(event.key)) appendOperator(event.key);
+        else if (event.key === 'Enter' || event.key === '=') calculate();
+        else if (event.key === 'Backspace') {
+          expression = expression.slice(0, -1);
+          justCalculated = false;
+          updateDisplay();
+        } else if (event.key === 'Escape') {
+          expression = '';
+          justCalculated = false;
+          updateDisplay();
+        }
+      });
+
+      updateRates();
+      updateDisplay();
+      byId('lastUpdate').textContent = 'Tasas guardadas · toca ↻ para actualizar';
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./service-worker.js').catch(() => {
+            byId('lastUpdate').textContent = 'Abierta en el navegador; instalación no disponible';
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

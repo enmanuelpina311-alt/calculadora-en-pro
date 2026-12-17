@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo EN">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a3f4b"/>
+      <stop offset="1" stop-color="#17191f"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dce4ef"/>
+      <stop offset="1" stop-color="#7f8998"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="244" fill="url(#bg)" stroke="url(#ring)" stroke-width="18"/>
+  <circle cx="256" cy="256" r="208" fill="none" stroke="#00d285" stroke-width="8" opacity=".9"/>
+  <text x="256" y="302" text-anchor="middle"
+        fill="#f1f3f5"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="178"
+        font-weight="800"
+        letter-spacing="-18">EN</text>
+  <path d="M178 346h156" fill="none" stroke="#00d285" stroke-width="10" stroke-linecap="round"/>
+</svg>

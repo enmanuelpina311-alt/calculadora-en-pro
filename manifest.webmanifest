@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "EN Calculadora Pro",
+  "short_name": "Calculadora EN",
+  "description": "Calculadora de divisas e IVA con tasas editables.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121316",
+  "theme_color": "#121316",
+  "icons": [
+    {
+      "src": "./logo-en.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
